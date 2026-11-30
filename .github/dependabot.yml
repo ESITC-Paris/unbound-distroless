@@ -11,3 +11,10 @@ updates:
       time: "06:00"
       timezone: Europe/Paris
     labels: []
+    # init, analyze and upload-sarif are one action: CodeQL refuses to run
+    # when the steps of a workflow are on different versions, so they move
+    # in a single PR.
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action/*"

@@ -473,25 +473,25 @@ jobs:
           name: rescan-sarif
 
       - name: 'Code scanning: resolver (amd64)'
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: resolver-amd64.sarif
           category: published-resolver-amd64
 
       - name: 'Code scanning: resolver (arm64)'
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: resolver-arm64.sarif
           category: published-resolver-arm64
 
       - name: 'Code scanning: sidecar (amd64)'
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: updater-amd64.sarif
           category: published-updater-amd64
 
       - name: 'Code scanning: sidecar (arm64)'
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: updater-arm64.sarif
           category: published-updater-arm64
