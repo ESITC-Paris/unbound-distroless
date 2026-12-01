@@ -530,6 +530,22 @@ jobs:
               --certificate-oidc-issuer https://token.actions.githubusercontent.com
             ```
 
+      # Last, after the GitHub Release, as in release.yml: a Docker Hub API
+      # hiccup must not leave a published, signed release without its notes.
+      # updater/README.md is longer than Docker Hub accepts: the script keeps
+      # whole sections and ends on a link to the rest.
+      - name: Prepare the Docker Hub overview
+        run: bash .github/scripts/dockerhub-overview.sh updater/README.md > "$RUNNER_TEMP/README.dockerhub.md"
+
+      - name: Sync Docker Hub description
+        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: esitcparis/unbound-autoupdate
+          short-description: Sidecar for unbound-distroless. Verifies, tests and deploys resolver updates, rolls back on failure.
+          readme-filepath: ${{ runner.temp }}/README.dockerhub.md
+
   notify-failure:
     needs: [prepare, build, merge]
     # Not `failure()` alone: a job that hits its timeout-minutes ends
