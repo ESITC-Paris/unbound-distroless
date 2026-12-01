@@ -625,6 +625,68 @@ if out=$(NOW=$T0 MIN_AGE_HOURS=soon bash "$SETTLED" <<<"$LIST" 2>&1); then fail 
 [ "$(NOW=$T0 bash "$SETTLED" <<<"$LIST" | bash "$PICK" 3.1.5)" = 3.1.6 ] || fail "settled | pick must stop at the newest settled release"
 pass "settled-releases: stable releases out for MIN_AGE_HOURS only; drafts, pre-releases and undated ones never; an unreadable listing is an error"
 
+# dockerhub-overview.sh: the Docker Hub page of an image, from its README.
+OVERVIEW="$HERE/.github/scripts/dockerhub-overview.sh"
+mkdir -p "$tmp/ov/sub"
+cat > "$tmp/ov/sub/README.md" <<'MD'
+# title
+
+Intro: [up](../docs/a.md#x), [here](file.yml), [abs](https://example.org/a),
+[mail](mailto:a@example.org), [anchor](#two).
+
+## One
+
+```bash
+echo "](not/a/link)"
+## not a heading
+```
+
+## Two
+
+Text of two, [back](#one).
+
+## Three
+
+Text of three.
+MD
+# Section Three alone is longer than the limit used below.
+{ printf 'x%.0s' $(seq 600); echo; } >> "$tmp/ov/sub/README.md"
+overview() { ( cd "$tmp/ov" && REPO_URL=https://example.test/o/r MAX_BYTES="${1:-}" bash "$OVERVIEW" sub/README.md ); }
+out=$(overview)
+grep -qF '[up](https://example.test/o/r/blob/main/docs/a.md#x), [here](https://example.test/o/r/blob/main/sub/file.yml), [abs](https://example.org/a),' <<<"$out" \
+  || fail "overview: relative links must point at the repository, absolute ones stay: $out"
+grep -qF '[mail](mailto:a@example.org), [anchor](#two).' <<<"$out" || fail "overview: mailto and, on a whole page, anchors stay: $out"
+grep -qxF 'echo "](not/a/link)"' <<<"$out" || fail "overview: fenced code must be left as written: $out"
+[ "$(sed 's#https://example.test/o/r/blob/main/sub/##; s#https://example.test/o/r/blob/main/#../#' <<<"$out")" = "$(cat "$tmp/ov/sub/README.md")" ] \
+  || fail "overview: a README that fits is the README, links apart"
+# Too long: whole sections, in order, then the ones left out by name.
+out=$(overview 700)
+grep -q '^## Two$' <<<"$out" || fail "overview: section Two fits in 700 bytes: $out"
+grep -q '^## Three$\|Text of three' <<<"$out" && fail "overview: section Three does not fit and must be left out whole: $out"
+grep -qF 'The full document is on [GitHub](https://example.test/o/r/blob/main/sub/README.md), with the sections left out of this page: **Three**.' <<<"$out" \
+  || fail "overview: the page must end by naming what it leaves out: $out"
+grep -qF '[anchor](https://example.test/o/r/blob/main/sub/README.md#two)' <<<"$out" || fail "overview: on a cut page, anchors go to the full document: $out"
+grep -q '^## not a heading$' <<<"$out" || fail "overview: a '## ' inside a fence is not a section boundary: $out"
+[ "$(printf '%s\n' "$out" | wc -c)" -le 700 ] || fail "overview: the page is over its limit"
+if out=$(overview 200 2>&1); then fail "overview: a page with no section left was produced: $out"; fi
+if out=$( cd "$tmp/ov" && bash "$OVERVIEW" sub/absent.md 2>&1 ); then fail "overview: a missing README was accepted: $out"; fi
+# The sidecar's real README, at Docker Hub's real limit.
+out=$( cd "$HERE" && bash "$OVERVIEW" updater/README.md )
+[ "$(printf '%s\n' "$out" | wc -c)" -le 25000 ] || fail "overview: the sidecar's page is over Docker Hub's 25000 bytes"
+[ "$(grep -c '^## ' <<<"$out")" -ge 3 ] || fail "overview: the sidecar's page keeps fewer than 3 sections"
+if grep -vE '^[ ]*(```|~~~)' <<<"$out" | grep -oE '\]\([^)[:space:]]+' | grep -vE '\]\((https?:|mailto:)' | grep -q .; then
+  fail "overview: the sidecar's page still has a link Docker Hub cannot resolve"
+fi
+while IFS= read -r title; do
+  grep -qxF "## $title" <<<"$out" || grep -qF "**$title**" <<<"$(tail -1 <<<"$out")" \
+    || fail "overview: section '$title' of updater/README.md is neither on the page nor named as left out"
+done < <(awk '/^[ \t]*(```|~~~)/ { f = !f; next } !f && /^## / { print substr($0, 4) }' "$HERE/updater/README.md")
+grep -qF 'bash .github/scripts/dockerhub-overview.sh updater/README.md > "$RUNNER_TEMP/README.dockerhub.md"' "$HERE/.github/workflows/updater.yml" \
+  && grep -qF 'readme-filepath: ${{ runner.temp }}/README.dockerhub.md' "$HERE/.github/workflows/updater.yml" \
+  && grep -qF 'repository: esitcparis/unbound-autoupdate' "$HERE/.github/workflows/updater.yml" \
+  || fail "updater.yml does not publish the overview the script makes to the sidecar's Docker Hub repository"
+pass "dockerhub-overview: links point at the repository; a long README is cut between sections and says what is left out; the sidecar's page fits and updater.yml publishes it"
+
 # One source for the sidecar's third-party versions: versions.env. The
 # workflows read it; the Dockerfile's defaults (a bare `docker build`) agree.
 python3 - "$HERE" <<'PY' || fail "sidecar base versions are not single-sourced"
