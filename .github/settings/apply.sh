@@ -170,9 +170,9 @@ api PATCH "repos/$REPO" '{"security_and_analysis":{"secret_scanning":{"status":"
 plan "security features — ${WOULD}enabled"
 
 # --- Presentation ------------------------------------------------------------
-api PATCH "repos/$REPO" "$(json '{"description": "Unbound DNS resolver on a distroless base: non-root, DNSSEC-validating, cosign-signed, SBOM and provenance, rebuilt automatically. Maintained by the IT department of ESITC Paris."}')" >/dev/null
+api PATCH "repos/$REPO" "$(json '{"description": "Unbound DNS resolver on a distroless base: non-root, DNSSEC-validating, cosign-signed, SBOM and provenance, rebuilt automatically. Maintained by the IT department of ESITC Paris.", "homepage": "https://hub.docker.com/r/esitcparis/unbound-distroless"}')" >/dev/null
 api PUT "repos/$REPO/topics" '{"names":["unbound","dns","dns-resolver","dnssec","distroless","docker","container-image","cosign","sigstore","sbom","slsa","supply-chain-security"]}' >/dev/null
-plan "description and topics — ${WOULD}set"
+plan "description, website and topics — ${WOULD}set"
 
 # --- Environments --------------------------------------------------------------
 # apply_env <name> <type>:<pattern>...: custom ref policy, exactly these
