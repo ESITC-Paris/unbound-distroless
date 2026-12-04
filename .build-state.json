@@ -6,5 +6,9 @@
   "rescan_updater_digest": "sha256:dc782f822e31b9aac250fc9d606529605d9c8a09fb379e9d69b71f58fbf826ea",
   "rescan_updater_vulns": "1804ef584ad62c66",
   "rescan_updater_at": "1796152769",
-  "rescan_updater_tries": "1"
+  "rescan_updater_tries": "1",
+  "rescan_resolver_digest": "sha256:7280e50849fb9e5496756f5c1dd025bf0b36615dc9f734529da2a09ebd634496",
+  "rescan_resolver_vulns": "a846429af53ccce4",
+  "rescan_resolver_at": "1796412043",
+  "rescan_resolver_tries": "1"
 }
