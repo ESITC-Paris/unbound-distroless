@@ -821,6 +821,26 @@ tail = body["check"][body["check"].index("        id: plan\n"):]
 assert "steps.decide.outputs" not in tail.split("      - name:", 1)[1], "a step after `plan` still reads steps.decide.outputs"
 # The cosign image that is pinned is the verified one.
 assert "steps.digests.outputs.cosign }}" not in body["check"].split("        id: cosign_pin\n", 1)[1].split("      - name:", 1)[1], "a step after the verification reads the unverified cosign digest"
+# One vulnerability database per rescan. trivy-action restores the day's
+# cached database before every scan — over the one a previous step has just
+# downloaded — so four scans with the default settings are four 140 MB
+# downloads once that cache is a few hours old, every hour: the mirror
+# answered 429 on 2026-12-03. Only the first scan restores and downloads; the
+# others reuse its Trivy and its database.
+scans = body["rescan"].split("        uses: aquasecurity/trivy-action@")[1:]
+scans = [s.split("      - name:", 1)[0] for s in scans]
+assert len(scans) == 4, f"the rescan has {len(scans)} Trivy scans, expected 4"
+reuse = ("          skip-setup-trivy: true\n", "          cache: 'false'\n")
+assert not any(r in scans[0] for r in reuse), "the first scan must install Trivy and restore its database"
+for n, s in enumerate(scans[1:], 2):
+    assert all(r in s for r in reuse), f"scan {n} of the rescan downloads the vulnerability database again"
+# Each upload waits for code scanning to process it and gives up by itself
+# after about 2 min 40 s (the upload is done by then). The job must outlast
+# every upload doing so: on 2026-12-02 four of them needed 10 min 30 s and the
+# job was cancelled at 10 min, twice, with nothing actually lost.
+uploads = body["code-scanning"].count("github/codeql-action/upload-sarif@")
+limit = int(re.search(r"^    timeout-minutes: (\d+)$", body["code-scanning"], re.M)[1])
+assert uploads == 4 and limit >= 3 * uploads + 3, f"code-scanning: {limit} min is too short for {uploads} uploads that each wait for their processing"
 PY
 pass "upstream-check.yml: job outputs, step ids and their consumers are wired; candidates on both platforms; only the plan and the verified cosign pin are published"
 
