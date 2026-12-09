@@ -38,7 +38,8 @@ image stores) must pass before a merge.
 - **Images pinned by digest**: the base images through `.build-state.json`,
   the lint and test tool images inline. `versions.env` and
   `.build-state.json` are written by the monitor; edit them by hand only to
-  fix the monitor.
+  fix the monitor, or to
+  [move the sidecar to a new Alpine branch](docs/operations.md#moving-the-sidecar-to-a-new-alpine-branch).
 - **No `schedule:` trigger** on anything on the release path (Scorecard is
   the one exception, see its header). No hand-written `X.Y.Z-rN` anywhere in
   the repository: it goes stale at the next automatic revision.

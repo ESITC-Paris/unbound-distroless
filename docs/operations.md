@@ -219,6 +219,37 @@ gh workflow run upstream-check.yml --repo ESITC-Paris/unbound-distroless \
 If the monitor pushed tags but could not dispatch a release, it tries five
 times, then fails the run; the next hour's release check dispatches it.
 
+### Moving the sidecar to a new Alpine branch
+
+The monitor follows the digest of the Alpine branch the sidecar is built on
+(`ALPINE_VERSION` in [`versions.env`](../versions.env)), not the branch: a
+new one brings new versions of the Docker CLI and Compose the sidecar drives
+on the host. When the next branch is published the monitor opens
+`Alpine <X.Y> is available for the sidecar`. To move, in one pull request:
+
+1. `ALPINE_VERSION=X.Y` in `versions.env`;
+2. the default of `ALPINE_BASE` in
+   [`updater/Dockerfile`](../updater/Dockerfile);
+3. `alpine` in [`.build-state.json`](../.build-state.json): the digest that
+   `docker buildx imagetools inspect alpine:X.Y` prints.
+
+The digest is part of the change: CI builds the sidecar from
+`alpine:X.Y@<recorded digest>`, and Docker resolves such a reference by its
+digest alone. With the old digest the suites would run on the old branch;
+the sidecar's suite refuses an image that is not on the branch `versions.env`
+pins. Compare what the two branches install (`docker`, `docker compose`,
+`dig`, `bash`, `jq`, busybox) before merging: the suites run against the
+host's Docker daemon, and a resolver host has its own versions.
+
+Once merged, the recorded digest is the one the monitor resolves, so nothing
+is published by itself until that digest moves. Ask for the revision, then
+close the issue once it is out:
+
+```bash
+gh workflow run upstream-check.yml --repo ESITC-Paris/unbound-distroless \
+  --ref main -f rebuild=sidecar
+```
+
 ### Rolling back a release
 
 A release that passed every gate and is still wrong: the resolvers that run

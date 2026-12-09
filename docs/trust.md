@@ -125,7 +125,8 @@ and its scripts, exercised by [`tests/monitor.sh`](../tests/monitor.sh):
   sidecar keeps the cosign it has and the monitor opens
   `The cosign image for the sidecar does not verify`. A new
   cosign major or a new Alpine branch is not taken unattended; for Alpine
-  the monitor opens `Alpine <X.Y> is available for the sidecar`.
+  the monitor opens `Alpine <X.Y> is available for the sidecar`
+  ([procedure](operations.md#moving-the-sidecar-to-a-new-alpine-branch)).
 - **Rescan of what is published.** Every run also scans the images behind
   `latest` — resolver and sidecar, amd64 and arm64, by digest — with the
   release gates' own Trivy policy

@@ -23,7 +23,20 @@ t0_image_sane() {
   if docker run --rm --entrypoint /bin/sh "$UPDATER_IMAGE" -c 'grep -rq "_TEST_" /usr/local/bin/unbound-autoupdate /usr/local/bin/entrypoint.sh /usr/local/lib/unbound-autoupdate'; then
     fail "the image ships a test hook"
   fi
-  pass "image contains docker+compose+cosign+dig+bash+flock, and no test hook"
+  # The image is on the Alpine branch versions.env pins. CI and the release
+  # build from `alpine:<version>@<digest recorded in .build-state.json>`, and
+  # Docker resolves such a reference by its digest alone: a version moved
+  # without its digest would run this whole suite on the old branch, under
+  # the new one's name.
+  local pinned actual
+  pinned=$(sed -n 's/^ALPINE_VERSION=//p' "$HERE/../versions.env")
+  actual=$(docker run --rm --entrypoint /bin/cat "$UPDATER_IMAGE" /etc/alpine-release)
+  [ -n "$pinned" ] || fail "versions.env has no ALPINE_VERSION"
+  case "$actual" in
+    "$pinned".*) ;;
+    *) fail "the image is Alpine $actual, versions.env pins the $pinned branch — is \"alpine\" in .build-state.json a digest of alpine:$pinned?" ;;
+  esac
+  pass "image contains docker+compose+cosign+dig+bash+flock, no test hook, and is on the pinned Alpine branch ($actual)"
 }
 
 t0_state_unit() {
