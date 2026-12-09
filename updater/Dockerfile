@@ -6,7 +6,7 @@
 # builds get the tags below; the monitor rewrites the cosign one when it
 # follows a new cosign release, and tests/monitor.sh checks that both agree
 # with versions.env.
-ARG ALPINE_BASE=alpine:3.24
+ARG ALPINE_BASE=alpine:3.25
 ARG COSIGN_IMAGE=ghcr.io/sigstore/cosign/cosign:v3.1.6
 
 FROM ${COSIGN_IMAGE} AS cosign

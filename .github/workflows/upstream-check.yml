@@ -1002,6 +1002,13 @@ jobs:
       # host, which is a change to make through a pull request and its test
       # suites. The monitor only says when there is one. Informational:
       # continue-on-error, it never fails the run.
+      # The pull request moves the recorded digest with the version: CI builds
+      # the sidecar from `alpine:<version>@<recorded digest>`, and a reference
+      # with a digest is resolved by the digest alone — with the old one the
+      # suites would run on the old branch under the new name (tests/updater.sh
+      # refuses an image that is not on the pinned branch). The digest is then
+      # the one the monitor resolves, so no revision follows by itself: it is
+      # asked for with `rebuild=sidecar` (docs/operations.md).
       - name: Report a newer Alpine branch (sidecar)
         continue-on-error: true
         env:
@@ -1012,8 +1019,8 @@ jobs:
           FOUND=$(bash .github/scripts/registry.sh lookup library/alpine "$NEXT")
           if [ "$FOUND" = absent ]; then echo "alpine:$NEXT is not published"; exit 0; fi
           bash .github/scripts/issue.sh open "Alpine $NEXT is available for the sidecar" "$(printf \
-            'The sidecar is built on alpine:%s and alpine:%s is published. The monitor does not change the branch by itself: it brings new versions of the Docker CLI and Compose.\n\nTo move: set ALPINE_VERSION=%s in versions.env and the default of ALPINE_BASE in updater/Dockerfile, in a pull request (its CI runs the sidecar suites on the new branch). The next monitor run then records the digest and publishes a sidecar revision. Close this issue when done.' \
-            "$ALPINE_VERSION" "$NEXT" "$NEXT")"
+            'The sidecar is built on alpine:%s and alpine:%s is published. The monitor does not change the branch by itself: it brings new versions of the Docker CLI and Compose.\n\nTo move, in one pull request: set ALPINE_VERSION=%s in versions.env, the default of ALPINE_BASE in updater/Dockerfile, and "alpine" in .build-state.json to the digest of alpine:%s (docker buildx imagetools inspect alpine:%s). CI builds the sidecar from that digest: without it the suites would still run on alpine:%s. Once merged, publish the sidecar revision: gh workflow run upstream-check.yml --ref main -f rebuild=sidecar. Close this issue when it is out. Procedure: docs/operations.md, "Moving the sidecar to a new Alpine branch".' \
+            "$ALPINE_VERSION" "$NEXT" "$NEXT" "$NEXT" "$NEXT" "$ALPINE_VERSION")"
 
       # Three conditions a maintainer has to know about, none of which stops
       # the monitor: each has ONE issue, opened when it starts and closed by
