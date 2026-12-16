@@ -632,32 +632,38 @@ jobs:
         run: |
           # Registry reads are retried: Docker Hub, gcr.io and ghcr.io
           # occasionally rate-limit or hiccup, and a red run every time would
-          # be noise.
-          resolve() {
-            for _ in 1 2 3; do
-              D=$(docker buildx imagetools inspect "$1" --format '{{println .Manifest.Digest}}' 2>/dev/null | head -1)
-              [ -n "$D" ] && { echo "$D"; return 0; }
-              sleep 10
+          # be noise. registry.sh, not `docker buildx imagetools inspect`: a
+          # manifest HEAD is not counted against Docker Hub's anonymous pull
+          # limit on the shared runner IP (a GET is), and the reason of a
+          # failure reaches the log instead of being discarded — the run of
+          # 2026-12-16 20:17 failed on debian:trixie with no trace of why.
+          resolve() {  # resolve <image> <tag>
+            local n
+            for n in 1 2 3 4; do
+              if bash .github/scripts/registry.sh digest "$1" "$2" 2>"$RUNNER_TEMP/registry.err"; then return 0; fi
+              # A warning, not registry.sh's ::error::, while a retry is left.
+              echo "::warning::$1:$2, attempt $n: $(sed 's/^::error:://' "$RUNNER_TEMP/registry.err")" >&2
+              [ "$n" = 4 ] || sleep $(( n * 15 ))
             done
             return 1
           }
-          DEBIAN=$(resolve debian:trixie) || { echo "debian digest resolution failed"; exit 1; }
-          DISTROLESS=$(resolve gcr.io/distroless/base-debian13:nonroot) || { echo "distroless digest resolution failed"; exit 1; }
-          ALPINE=$(resolve "alpine:$ALPINE_VERSION") || { echo "alpine digest resolution failed"; exit 1; }
+          DEBIAN=$(resolve library/debian trixie) || { echo "debian digest resolution failed"; exit 1; }
+          DISTROLESS=$(resolve gcr.io/distroless/base-debian13 nonroot) || { echo "distroless digest resolution failed"; exit 1; }
+          ALPINE=$(resolve library/alpine "$ALPINE_VERSION") || { echo "alpine digest resolution failed"; exit 1; }
           # A newer cosign is used only once its image can be resolved: a
           # release whose image is not on the registry yet keeps the current
           # pin for this run, it does not fail it.
           COSIGN_USE=$COSIGN_VERSION
           TARGET=${COSIGN_TARGET:-$COSIGN_VERSION}
           if [ "$TARGET" != "$COSIGN_VERSION" ]; then
-            if COSIGN=$(resolve "ghcr.io/sigstore/cosign/cosign:v$TARGET"); then
+            if COSIGN=$(resolve ghcr.io/sigstore/cosign/cosign "v$TARGET"); then
               COSIGN_USE=$TARGET
             else
               echo "::warning::cosign v$TARGET is released but its image does not resolve yet — keeping v$COSIGN_VERSION"
             fi
           fi
           if [ "$COSIGN_USE" = "$COSIGN_VERSION" ]; then
-            COSIGN=$(resolve "ghcr.io/sigstore/cosign/cosign:v$COSIGN_VERSION") || { echo "cosign digest resolution failed"; exit 1; }
+            COSIGN=$(resolve ghcr.io/sigstore/cosign/cosign "v$COSIGN_VERSION") || { echo "cosign digest resolution failed"; exit 1; }
           fi
           # A cosign image this repository has not recorded yet (a newer
           # version, or a digest that moved under the same tag) is used only

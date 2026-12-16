@@ -484,7 +484,15 @@ echo 404 > "$tmp/code"; rm -f "$tmp/calls"
 reg state ghcr.io/esitc-paris/unbound-distroless 1.26.2-r5
 [ "$rc" = 0 ] && [ "$out" = absent ] || fail "404 → absent: rc=$rc $out"
 grep -q '^https://ghcr.io/v2/esitc-paris/unbound-distroless/manifests/1.26.2-r5$' "$tmp/calls" || fail "GHCR manifest URL: $(cat "$tmp/calls")"
-pass "registry: 200 → present, 404 → absent, on both registries"
+rm -f "$tmp/code" "$tmp/calls"
+reg digest gcr.io/distroless/base-debian13 nonroot
+[ "$rc" = 0 ] && [ "$out" = "sha256:$(printf 'a%.0s' $(seq 64))" ] || fail "gcr.io digest: rc=$rc $out"
+grep -q '^https://gcr.io/v2/token?service=gcr.io&scope=repository:distroless/base-debian13:pull$' "$tmp/calls" \
+  || fail "gcr.io token URL: $(cat "$tmp/calls")"
+grep -q '^https://gcr.io/v2/distroless/base-debian13/manifests/nonroot$' "$tmp/calls" || fail "gcr.io manifest URL: $(cat "$tmp/calls")"
+reg digest library/debian trixie
+[ "$rc" = 0 ] || fail "Docker Hub official image (library/…): rc=$rc $out"
+pass "registry: 200 → present, 404 → absent, on Docker Hub, ghcr.io and gcr.io"
 
 for code in 401 403 429 500 503 000; do
   echo "$code" > "$tmp/code"
