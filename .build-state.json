@@ -1,7 +1,7 @@
 {
   "debian": "sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2",
   "distroless": "sha256:90ec1ffea069bc956aefca8e868eaf22db7126950e25fc63913c07a5c518ec75",
-  "alpine": "sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1",
+  "alpine": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
   "cosign": "sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769",
   "rescan_updater_digest": "sha256:6f1b0fb7c12f11812561b3065bd413446d05960a68cc97015bafabc5b8cd6f37",
   "rescan_updater_vulns": "d729229ed5e67689",
