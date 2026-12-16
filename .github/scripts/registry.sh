@@ -2,7 +2,8 @@
 # Read-only registry lookups with a three-way answer: a tag is present, it is
 # absent, or the lookup failed. Used by release.yml and updater.yml (refuse to
 # re-publish an immutable X.Y.Z-rN tag) and by upstream-check.yml (resolve the
-# digest of the published `latest` to rescan it).
+# digest of the published `latest` to rescan it, and the digests of the base
+# images the two images are built on).
 #
 # Why not `docker buildx imagetools inspect`: it reports "not found", "rate
 # limited", "registry down" and "auth refused" all as a non-zero exit, and
@@ -14,8 +15,9 @@
 # Usage: registry.sh state  <image> <tag>   prints present | absent
 #        registry.sh digest <image> <tag>   prints sha256:… (absent is an error)
 #        registry.sh lookup <image> <tag>   prints sha256:… or absent
-# <image>: a Docker Hub name (esitcparis/unbound-distroless) or
-#          ghcr.io/<owner>/<name>. Anonymous pull tokens: both are public.
+# <image>: a Docker Hub name (esitcparis/unbound-distroless, library/debian),
+#          ghcr.io/<owner>/<name> or gcr.io/<project>/<name>. Anonymous pull
+#          tokens: all of them are public.
 # Exit status: 0 with an answer, 1 on any error (reason on stderr).
 set -euo pipefail
 
@@ -32,7 +34,11 @@ case "$IMAGE" in
     REPO=${IMAGE#ghcr.io/}
     TOKEN_URL="https://ghcr.io/token?scope=repository:$REPO:pull"
     API="https://ghcr.io/v2/$REPO" ;;
-  *.*/*) die "unsupported registry in '$IMAGE' (Docker Hub or ghcr.io only)" ;;
+  gcr.io/*)
+    REPO=${IMAGE#gcr.io/}
+    TOKEN_URL="https://gcr.io/v2/token?service=gcr.io&scope=repository:$REPO:pull"
+    API="https://gcr.io/v2/$REPO" ;;
+  *.*/*) die "unsupported registry in '$IMAGE' (Docker Hub, ghcr.io or gcr.io only)" ;;
   */*)
     REPO=${IMAGE#docker.io/}
     TOKEN_URL="https://auth.docker.io/token?service=registry.docker.io&scope=repository:$REPO:pull"
